@@ -12,6 +12,7 @@ export class Game {
     #googleJumpIntervalId;
     #numberUtility;
     #status = GameStatuses.SETTINGS;
+    #result = null;
 
     //dependency injection
     constructor(somethingSimilarToNumberUtility) {
@@ -47,24 +48,39 @@ export class Game {
             // read positions on every tick: players move between jumps
             this.#google.jump(this.#playersPositions());
             this.#google.increasePoints();
-            //уведомляем
-            this.#notify();
 
             if (this.#google.points === this.#settings.pointsToWin) {
                 this.finish();
+                return; // finish() notifies observers
             }
+
+            //уведомляем
+            this.#notify();
         }, this.#settings.googleJumpInterval);
     }
 
+    // Google collected enough points: the players lose
     async finish() {
         this.#setStatusLose();
-        this.#google = null;
-        this.#players = [];
-        clearInterval(this.#googleJumpIntervalId);
+        this.#endGame();
     }
 
     tryAgain() {
         this.#setStatusInSettings();
+        this.#result = null;
+        this.#notify();
+    }
+
+    #endGame() {
+        clearInterval(this.#googleJumpIntervalId);
+        // keep the final score for the result screen
+        this.#result = {
+            googlePoints: this.#google.points,
+            playersPoints: this.#players.map((p) => p.points),
+        };
+        this.#google = null;
+        this.#players = [];
+        this.#notify();
     }
 
     #setInitialPlayersPositions() {
@@ -133,6 +149,12 @@ export class Game {
         if (player.position.equals(this.#google.position)) {
             player.increasePoints();
 
+            if (player.points === this.#settings.pointsToWin) {
+                this.#setStatusWin();
+                this.#endGame();
+                return;
+            }
+
             this.#google.jump(this.#playersPositions());
             this.#notify();
         }
@@ -180,5 +202,10 @@ export class Game {
 
     get status() {
         return this.#status;
+    }
+
+    /** Final score of the last finished game, or null while none is finished */
+    get result() {
+        return this.#result;
     }
 }

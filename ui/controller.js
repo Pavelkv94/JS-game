@@ -19,6 +19,10 @@ export class Controller {
             this.#model.start();
             this.#render();
         };
+
+        this.#view.onTryAgain = () => {
+            this.#model.tryAgain();
+        };
     }
 
     init() {
