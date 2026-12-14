@@ -1,12 +1,6 @@
-import { Position } from "../position.js";
-
 export class Unit {
     #points = 0;
     #position = null;
-
-    constructor() {
-        this.#position = new Position(0, 0);
-    }
 
     increasePoints() {
         this.#points++;
