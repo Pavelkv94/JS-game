@@ -30,6 +30,13 @@ export class Settings {
         return this.#pointsToWin;
     }
 
+    set pointsToWin(value) {
+        if (!Number.isInteger(value) || value <= 0) {
+            throw new Error("pointsToWin must be a positive integer");
+        }
+        this.#pointsToWin = value;
+    }
+
     set googleJumpInterval(value) {
         if (typeof value !== "number") {
             throw new Error("googleJumpInterval must be a number");

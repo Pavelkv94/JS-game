@@ -4,6 +4,7 @@ import { MOVE_DIRECTIONS } from "../core/settings/move-directions.js";
 export class View {
     onstart = null;
     onPlayerMove = null;
+    onTryAgain = null;
 
     constructor() {
         document.addEventListener("keyup", (e) => {
@@ -47,7 +48,42 @@ export class View {
             rootElement.append(`Google points: ${dto.google.points}, Players points: ${dto.players.map((player, i) => `Player${i + 1}: ${player.points}`)}`);
 
             rootElement.append(gridElement);
+        } else if (dto.status === GameStatuses.WIN || dto.status === GameStatuses.LOSE) {
+            const resultComponent = new ResultComponent({ onTryAgain: this.onTryAgain });
+            rootElement.append(resultComponent.render(dto));
         }
+    }
+}
+
+class ResultComponent {
+    #props;
+    constructor(props) {
+        this.#props = props;
+    }
+
+    render(dto) {
+        const container = document.createElement("div");
+        container.classList.add("container");
+
+        const title = document.createElement("h2");
+        title.textContent = dto.status === GameStatuses.WIN ? "You win!" : "Google wins!";
+        container.append(title);
+
+        if (dto.result) {
+            const score = document.createElement("p");
+            const players = dto.result.playersPoints.map((points, i) => `Player${i + 1}: ${points}`).join(", ");
+            score.textContent = `Google points: ${dto.result.googlePoints}, ${players}`;
+            container.append(score);
+        }
+
+        const btn = document.createElement("button");
+        btn.append("Play again");
+        btn.onclick = () => {
+            this.#props?.onTryAgain?.();
+        };
+        container.append(btn);
+
+        return container;
     }
 }
 

@@ -245,3 +245,80 @@ describe("Game.movePlayer outside of a running game", () => {
         await game.finish();
     });
 });
+
+describe("Game end", () => {
+    // 3x1 grid: player1 at (0,0), player2 at (2,0), google can only be at (1,0)
+    const lineUtility = () => {
+        const values = [0, 0, 2, 0];
+        return { getRandomIntegerNumber: () => (values.length ? values.shift() : 0) };
+    };
+
+    const createLineGame = () => {
+        const game = new Game(lineUtility());
+        game.settings.gridSettings.columnsCount = 3;
+        game.settings.gridSettings.rowsCount = 1;
+        return game;
+    };
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    it("players win when one of them catches google pointsToWin times", async () => {
+        const game = createLineGame();
+        game.settings.pointsToWin = 1;
+        const observer = jest.fn();
+        game.subscribe(observer);
+
+        await game.start();
+        expect(game.google.position.x).toBe(1);
+
+        await game.movePlayer(1, "RIGHT");
+
+        expect(game.status).toBe(GameStatuses.WIN);
+        expect(game.result).toEqual({ googlePoints: 0, playersPoints: [1, 0] });
+        expect(game.google).toBeNull();
+        expect(observer).toHaveBeenCalledTimes(2); // start + end
+
+        // the jump interval was cleared: google can't "win" afterwards
+        jest.advanceTimersByTime(game.settings.googleJumpInterval * 10);
+        expect(game.status).toBe(GameStatuses.WIN);
+    });
+
+    it("notifies observers when google wins and keeps the score", async () => {
+        const game = createLineGame();
+        game.settings.pointsToWin = 2;
+        game.settings.googleJumpInterval = 10;
+        const observer = jest.fn();
+        game.subscribe(observer);
+
+        await game.start();
+        jest.advanceTimersByTime(20);
+
+        expect(game.status).toBe(GameStatuses.LOSE);
+        expect(game.result).toEqual({ googlePoints: 2, playersPoints: [0, 0] });
+        // start, one jump, then the final jump that ends the game
+        expect(observer).toHaveBeenCalledTimes(3);
+    });
+
+    it("tryAgain returns to the settings screen and clears the result", async () => {
+        const game = createLineGame();
+        game.settings.pointsToWin = 1;
+        await game.start();
+        await game.movePlayer(1, "RIGHT");
+
+        game.tryAgain();
+
+        expect(game.status).toBe(GameStatuses.SETTINGS);
+        expect(game.result).toBeNull();
+    });
+
+    it("validates pointsToWin", () => {
+        const game = new Game(lineUtility());
+        expect(() => (game.settings.pointsToWin = 0)).toThrow("pointsToWin must be a positive integer");
+    });
+});
