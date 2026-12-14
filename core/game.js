@@ -82,7 +82,17 @@ export class Game {
     }
 
     async movePlayer(playerNumber, moveDirection) {
-        const position = this.#players[playerNumber - 1].position;
+        // key presses can arrive before the game starts or after it ends
+        if (this.#status !== GameStatuses.IN_PROGRESS) {
+            return;
+        }
+
+        const player = this.#players[playerNumber - 1];
+        if (!player) {
+            throw new Error(`Unknown player number: ${playerNumber}`);
+        }
+
+        const position = player.position;
         let newPosition;
         switch (moveDirection) {
             case MOVE_DIRECTIONS.UP: {
@@ -101,6 +111,8 @@ export class Game {
                 newPosition = new Position(position.x + 1, position.y);
                 break;
             }
+            default:
+                throw new Error(`Unknown move direction: ${moveDirection}`);
         }
 
         if (
@@ -116,10 +128,10 @@ export class Game {
             return; // Position is already occupied
         }
 
-        this.#players[playerNumber - 1].position = newPosition;
+        player.position = newPosition;
 
-        if (this.#players[playerNumber - 1].position.equals(this.#google.position)) {
-            this.#players[playerNumber - 1].increasePoints();
+        if (player.position.equals(this.#google.position)) {
+            player.increasePoints();
 
             this.#google.jump(this.#playersPositions());
             this.#notify();

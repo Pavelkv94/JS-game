@@ -210,3 +210,38 @@ describe("Game", () => {
         expect(game.players[1].position.y).toEqual(1);
     });
 });
+
+describe("Game.movePlayer outside of a running game", () => {
+    beforeEach(() => {
+        jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    it("ignores moves before the game starts", async () => {
+        const game = new Game(new ShogunNumberUtility());
+        await expect(game.movePlayer(1, "UP")).resolves.toBeUndefined();
+        expect(game.status).toBe(GameStatuses.SETTINGS);
+    });
+
+    it("ignores moves after the game has finished", async () => {
+        const game = new Game(new ShogunNumberUtility());
+        await game.start();
+        await game.finish();
+
+        await expect(game.movePlayer(1, "LEFT")).resolves.toBeUndefined();
+        expect(game.status).toBe(GameStatuses.LOSE);
+    });
+
+    it("rejects unknown players and directions while running", async () => {
+        const game = new Game(new ShogunNumberUtility());
+        await game.start();
+
+        await expect(game.movePlayer(3, "UP")).rejects.toThrow("Unknown player number: 3");
+        await expect(game.movePlayer(1, "SIDEWAYS")).rejects.toThrow("Unknown move direction: SIDEWAYS");
+
+        await game.finish();
+    });
+});
