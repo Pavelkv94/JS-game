@@ -1,5 +1,5 @@
-import { Google } from "./entities//units/google.js";
-import { Player } from "./entities//units/player.js";
+import { Google } from "./entities/units/google.js";
+import { Player } from "./entities/units/player.js";
 import { Position } from "./entities/position.js";
 import { GameStatuses } from "./settings/game-statuses.js";
 import { MOVE_DIRECTIONS } from "./settings/move-directions.js";
@@ -36,17 +36,16 @@ export class Game {
 
         this.#setInitialPlayersPositions();
 
-        const positions = this.#players.map((p) => p.position);
-
         this.#google = new Google(this.#numberUtility, this.#settings.gridSettings);
 
-        this.#google.jump(positions);
+        this.#google.jump(this.#playersPositions());
 
         //уведомляем
         this.#notify();
 
         this.#googleJumpIntervalId = setInterval(() => {
-            this.#google.jump(positions);
+            // read positions on every tick: players move between jumps
+            this.#google.jump(this.#playersPositions());
             this.#google.increasePoints();
             //уведомляем
             this.#notify();
@@ -72,9 +71,14 @@ export class Game {
         this.#players = new Array(this.#settings.playersCount).fill(null).map(() => new Player(this.#numberUtility, this.#settings.gridSettings));
 
         this.#players.forEach((player, index) => {
-            const positions = this.#players.map((p) => p.position);
+            // only players placed so far occupy cells
+            const positions = this.#players.slice(0, index).map((p) => p.position);
             player.placePlayerToGrid(index, positions);
         });
+    }
+
+    #playersPositions() {
+        return this.#players.map((p) => p.position);
     }
 
     async movePlayer(playerNumber, moveDirection) {
@@ -116,9 +120,8 @@ export class Game {
 
         if (this.#players[playerNumber - 1].position.equals(this.#google.position)) {
             this.#players[playerNumber - 1].increasePoints();
-            const positions = this.#players.map((p) => p.position);
 
-            this.#google.jump(positions);
+            this.#google.jump(this.#playersPositions());
             this.#notify();
         }
     }

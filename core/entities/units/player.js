@@ -12,21 +12,19 @@ export class Player extends Unit {
     }
 
     placePlayerToGrid(index, playersPositions) {
-        let playerPosition = new Position(
-            this.#numberUtility.getRandomIntegerNumber(0, this.#gridSettings.columnsCount),
-            this.#numberUtility.getRandomIntegerNumber(0, this.#gridSettings.rowsCount)
-        );
-
-        if (playersPositions.length === 0) {
-            this.position = playerPosition;
-        } else {
-            const isUniquePosition = !playersPositions.find((coords) => coords.equals(playerPosition));
-
-            if (isUniquePosition) {
-                this.position = playerPosition;
-            } else {
-                this.placePlayerToGrid(index, playersPositions);
-            }
+        const { columnsCount, rowsCount } = this.#gridSettings;
+        if (playersPositions.length >= columnsCount * rowsCount) {
+            throw new Error("No free cell left on the grid to place a player");
         }
+
+        let playerPosition;
+        do {
+            playerPosition = new Position(
+                this.#numberUtility.getRandomIntegerNumber(0, columnsCount),
+                this.#numberUtility.getRandomIntegerNumber(0, rowsCount)
+            );
+        } while (playersPositions.some((coords) => coords.equals(playerPosition)));
+
+        this.position = playerPosition;
     }
 }
